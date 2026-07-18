@@ -1,0 +1,18 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "gitpython",
+    "ollama",
+    "python-telegram-bot",
+    "apscheduler",
+    "python-dotenv",
+    "pydantic",
+    "fastapi>=0.139.0",
+    "uvicorn>=0.51.0",
+    "requests>=2.34.2",
+    "pydantic-settings>=2.14.2",
+]
