@@ -1,4 +1,5 @@
-export type RepoStatus = "clean" | "modified" | "conflict" | "untracked" | "syncing";
+export type RepoStatus =
+  "clean" | "modified" | "conflict" | "untracked" | "syncing";
 
 export interface Repository {
   id: string;
