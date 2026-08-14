@@ -3,10 +3,6 @@ import { useAppStore } from "../store/api";
 import api from "../lib/api";
 import type { Repository } from "../types/repository";
 
-/**
- * Hook to access and manage repositories.
- * Initializes mock data on first load, with API fallback ready.
- */
 export function useRepositories() {
   const {
     repositories,
