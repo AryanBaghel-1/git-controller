@@ -1,6 +1,6 @@
 # RepoPilot Backend
 
-FastAPI backend for RepoPilot, a local Git automation assistant that scans registered repositories, groups changes, generates AI commit suggestions with Ollama, and sends Telegram approval prompts.
+FastAPI backend for RepoPilot. It inspects registered local repositories, runs scheduled change scans, groups changed files, generates commit suggestions with Ollama, and can send Telegram approval prompts. Repositories must be accessible to the backend process.
 
 ## Tech Stack
 
@@ -15,25 +15,20 @@ FastAPI backend for RepoPilot, a local Git automation assistant that scans regis
 
 - Python 3.14 or newer
 - `uv`
-- Ollama running locally or reachable over HTTP
-- A Telegram bot token and chat ID if Telegram approvals are enabled
+- Ollama running locally or reachable over HTTP for AI-powered scanning and suggestions
+- A Telegram bot token and chat ID to enable Telegram notifications and approval actions
 
 ## Setup
 
-Install dependencies from the backend directory:
+Install dependencies and create the backend environment:
 
 ```bash
 cd apps/backend
 uv sync
-```
-
-Create a local environment file:
-
-```bash
 cp .env.example .env
 ```
 
-If `.env.example` does not exist yet, create `.env` with the values you need:
+Edit `apps/backend/.env` to configure optional integrations. Ollama defaults to a local server; Telegram is disabled when its credentials are empty.
 
 ```env
 TELEGRAM_BOT_TOKEN=
@@ -66,7 +61,7 @@ Interactive API docs are available at:
 
 ## Configuration
 
-The backend reads configuration from `apps/backend/.env` first, then from a root `.env`.
+Settings are loaded from `apps/backend/.env` and a repository-root `.env`. Data files default to paths under `apps/backend/`.
 
 | Variable              | Default                               | Description                                                     |
 | --------------------- | ------------------------------------- | --------------------------------------------------------------- |
@@ -84,40 +79,45 @@ The backend reads configuration from `apps/backend/.env` first, then from a root
 
 All mounted routes are prefixed with `/api`.
 
-| Method   | Route                                                 | Description                                                                    |
-| -------- | ----------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `GET`    | `/api/health`                                         | Check Ollama, Telegram configuration, repository count, and scan interval.     |
-| `GET`    | `/api/repos`                                          | List registered repositories with live Git status.                             |
-| `POST`   | `/api/repos`                                          | Register a local Git repository. Body: `{ "path": "/absolute/path" }`.         |
-| `DELETE` | `/api/repos`                                          | Remove a repository by path or ID. Body: `{ "path": "/absolute/path-or-id" }`. |
-| `POST`   | `/api/repos/scan`                                     | Trigger an immediate scan across registered repositories.                      |
-| `POST`   | `/api/telegram/test`                                  | Send a Telegram test message. Optional body: `{ "message": "Hello" }`.         |
-| `GET`    | `/api/repositories/{repo_id}/files`                   | Return changed files for a repository.                                         |
-| `GET`    | `/api/repositories/{repo_id}/commits?limit=25`        | Return recent commits for a repository.                                        |
-| `POST`   | `/api/repositories/{repo_id}/generate-commit-message` | Generate a commit message from the current diff.                               |
-| `POST`   | `/api/repositories/{repo_id}/commit`                  | Create a commit. Body: `{ "message": "feat: add thing", "stageAll": true }`.   |
+| Method   | Route                                                 | Description                                                                                                                                                     |
+| -------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/health`                                         | Check Ollama, Telegram configuration, repository count, and scan interval.                                                                                      |
+| `GET`    | `/api/repos`                                          | List registered repositories with live Git status.                                                                                                              |
+| `POST`   | `/api/repos`                                          | Register a local Git repository. Body: `{ "path": "/absolute/path" }`.                                                                                          |
+| `DELETE` | `/api/repos`                                          | Remove a repository by path or ID. Body: `{ "path": "/absolute/path-or-id" }`.                                                                                  |
+| `POST`   | `/api/repos/scan`                                     | Scan already registered repositories for changes; this does not discover or register directory contents.                                                        |
+| `GET`    | `/api/settings/`                                      | Load saved web preferences.                                                                                                                                     |
+| `PUT`    | `/api/settings/`                                      | Persist web preferences.                                                                                                                                        |
+| `POST`   | `/api/telegram/test`                                  | Send a Telegram test message. Optional body: `{ "message": "Hello" }`.                                                                                          |
+| `GET`    | `/api/repositories/{repo_id}/files`                   | Return changed files for a repository.                                                                                                                          |
+| `GET`    | `/api/repositories/{repo_id}/commits`                 | List recent commits. Optional query parameters: `limit` (default 25, max 100), `pushed_only`, `all_branches`, and `all_commits`.                                |
+| `GET`    | `/api/repositories/session-commits`                   | List commits created through the commit API in the current backend process. Optional `pushed_only=true` filters to commits reachable from remote-tracking refs. |
+| `POST`   | `/api/repositories/{repo_id}/generate-commit-message` | Generate a message from the repository's current diff.                                                                                                          |
+| `POST`   | `/api/repositories/{repo_id}/commit`                  | Create a local commit. Body: `{ "message": "feat: add thing", "stageAll": true }`. This endpoint does not push.                                                 |
+
+For all pushed history across remote-tracking branches, request `/api/repositories/{repo_id}/commits?pushed_only=true&all_branches=true&all_commits=true`. The history reflects local remote-tracking refs; run `git fetch` in the repository to refresh them. Without `all_branches=true`, pushed-only history uses the active branch's upstream.
 
 ## Repository State
 
-Registered repositories are stored in `repos.json`. Each repository ID is derived from the absolute repository path, so moving a repository changes its ID.
+Registered repositories are stored in `repos.json`. Add them with `POST /api/repos` using an absolute path, or maintain the JSON file directly. Each repository ID is derived from the resolved absolute path, so moving a repository changes its ID.
 
-The backend only works with local repositories that are readable by the process. Set each repository's `path` to the absolute path on your machine, for example `/home/your-user/projects/my-repo`.
+The backend only works with local repositories readable by its process. Set each repository's `path` to the absolute path on the machine running the backend, for example `/home/your-user/projects/my-repo`.
 
-Keep `repos.json` valid JSON: JSON does not support `//` or `/* */` comments.
+Keep `repos.json` valid JSON: JSON does not support `//` or `/* */` comments. Saved settings and pending approval state are stored separately in `settings.json` and `pending_approvals.json`.
 
 ## Startup Behavior
 
 When the FastAPI app starts, it:
 
 1. Configures backend logging.
-2. Starts the Telegram bot action handler if Telegram is configured.
-3. Starts the background repository scheduler.
-4. Runs an immediate initial scan after the scheduler starts.
+2. Starts Telegram polling when credentials are configured; otherwise Telegram is disabled.
+3. Starts the background repository scheduler and an immediate scan.
 
-The scheduler continues scanning registered repositories according to `SCAN_INTERVAL_HOURS`.
+The scheduler scans registered repositories according to `SCAN_INTERVAL_HOURS`. Changed files are grouped and sent for approval when Telegram is configured. Approving a Telegram request creates and pushes a commit; the REST commit endpoint creates a local commit only. The session-commits list is in memory and resets when the backend restarts.
 
 ## Notes
 
-- Ollama must be running before AI commit message generation can succeed.
-- Telegram routes require both `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
-- The settings API exists in `app/api/settings.py`, but it is not currently mounted in `app/main.py`.
+- Ollama must be running for AI generation and scanner grouping; non-AI repository listing and Git operations use GitPython.
+- Telegram routes and approval workflows require both `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
+- The settings router is mounted at `/api/settings/`. Its values are persisted, but the web preference for sync interval does not override `SCAN_INTERVAL_HOURS` yet.
+- The backend currently exposes REST routes only; the web app's WebSocket hook has no corresponding backend route.
