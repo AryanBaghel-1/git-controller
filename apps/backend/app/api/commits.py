@@ -17,6 +17,15 @@ class CommitCreate(BaseModel):
 
 
 @router.get(
+    "/session-commits",
+    status_code=status.HTTP_200_OK,
+)
+def list_session_commits():
+    """Return commits created since this backend process started."""
+    return commit_service.list_session_commits()
+
+
+@router.get(
     "/{repo_id}/files",
     status_code=status.HTTP_200_OK,
 )
