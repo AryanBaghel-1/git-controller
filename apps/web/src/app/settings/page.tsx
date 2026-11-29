@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Settings as SettingsIcon, Save, RefreshCw, Volume2, ShieldAlert } from "lucide-react";
+import { Settings as SettingsIcon, RefreshCw, Volume2 } from "lucide-react";
 import { useSettings } from "../../hooks/use-settings";
 
 export default function SettingsPage() {
@@ -17,7 +17,7 @@ export default function SettingsPage() {
 
   const handleInputChange = (
     key: keyof typeof settings,
-    value: string | number
+    value: string | number,
   ) => {
     saveSettings({ [key]: value });
   };
@@ -29,7 +29,8 @@ export default function SettingsPage() {
           <SettingsIcon className="text-blue-500" /> Settings
         </h1>
         <p className="mt-1 text-sm text-zinc-500">
-          Configure your RepoPilot preferences. Changes are saved locally and synced.
+          Configure your RepoPilot preferences. Changes are saved locally and
+          synced.
         </p>
       </div>
 
@@ -55,9 +56,12 @@ export default function SettingsPage() {
         {/* Commit Prefix */}
         <div className="rounded-2xl border border-zinc-800/60 bg-zinc-900/50 p-6 space-y-3">
           <div>
-            <h2 className="text-sm font-semibold text-white">Default Commit Prefix</h2>
+            <h2 className="text-sm font-semibold text-white">
+              Default Commit Prefix
+            </h2>
             <p className="mt-1 text-xs text-zinc-500">
-              Prepend this prefix to all new AI generated commit messages (e.g. "[RepoPilot]").
+              Prepend this prefix to all new AI generated commit messages (e.g.
+              &quot;[RepoPilot]&quot;).
             </p>
           </div>
           <input
@@ -73,15 +77,19 @@ export default function SettingsPage() {
         <div className="rounded-2xl border border-zinc-800/60 bg-zinc-900/50 p-6 space-y-3">
           <div>
             <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-              <RefreshCw size={16} className="text-zinc-400" /> Background Sync Interval
+              <RefreshCw size={16} className="text-zinc-400" /> Background Sync
+              Interval
             </h2>
             <p className="mt-1 text-xs text-zinc-500">
-              Frequency in minutes to scan for repository updates and branch shifts.
+              Frequency in minutes to scan for repository updates and branch
+              shifts.
             </p>
           </div>
           <select
             value={settings.syncIntervalMinutes}
-            onChange={(e) => handleInputChange("syncIntervalMinutes", Number(e.target.value))}
+            onChange={(e) =>
+              handleInputChange("syncIntervalMinutes", Number(e.target.value))
+            }
             className="h-9 w-full rounded-lg border border-zinc-800 bg-zinc-950/50 px-3 text-sm text-zinc-300 outline-none transition-colors focus:border-blue-500/40 focus:ring-1 focus:ring-blue-500/20"
           >
             <option value={1}>Every 1 minute</option>
@@ -104,7 +112,9 @@ export default function SettingsPage() {
             <button
               onClick={() => handleToggle("autoCommit")}
               className={`h-6 w-11 rounded-full p-0.5 transition-colors relative flex items-center ${
-                settings.autoCommit ? "bg-blue-600" : "bg-zinc-700 hover:bg-zinc-600"
+                settings.autoCommit
+                  ? "bg-blue-600"
+                  : "bg-zinc-700 hover:bg-zinc-600"
               }`}
             >
               <span
@@ -120,15 +130,20 @@ export default function SettingsPage() {
         <div className="rounded-2xl border border-zinc-800/60 bg-zinc-900/50 p-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-white">AI Explanations</h2>
+              <h2 className="text-sm font-semibold text-white">
+                AI Explanations
+              </h2>
               <p className="mt-1 text-xs text-zinc-500">
-                Show detailed AI explanations of code diffs in repository reviews.
+                Show detailed AI explanations of code diffs in repository
+                reviews.
               </p>
             </div>
             <button
               onClick={() => handleToggle("aiSuggestions")}
               className={`h-6 w-11 rounded-full p-0.5 transition-colors relative flex items-center ${
-                settings.aiSuggestions ? "bg-blue-600" : "bg-zinc-700 hover:bg-zinc-600"
+                settings.aiSuggestions
+                  ? "bg-blue-600"
+                  : "bg-zinc-700 hover:bg-zinc-600"
               }`}
             >
               <span
@@ -154,7 +169,9 @@ export default function SettingsPage() {
             <button
               onClick={() => handleToggle("notifications")}
               className={`h-6 w-11 rounded-full p-0.5 transition-colors relative flex items-center ${
-                settings.notifications ? "bg-blue-600" : "bg-zinc-700 hover:bg-zinc-600"
+                settings.notifications
+                  ? "bg-blue-600"
+                  : "bg-zinc-700 hover:bg-zinc-600"
               }`}
             >
               <span

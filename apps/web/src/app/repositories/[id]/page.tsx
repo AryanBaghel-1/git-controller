@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -15,8 +15,12 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAppStore } from "../../../store/api";
+import { useRepositories } from "../../../hooks/use-repositories";
+import api from "../../../lib/api";
 import { timeAgo, truncateHash } from "../../../lib/utils";
 import CommitDialog from "../../../components/repositories/commit-dialog";
+import type { Commit } from "../../../types/commits";
+import type { Repository } from "../../../types/repository";
 import type { RepoStatus } from "../../../types/repository";
 
 const statusConfig: Record<
@@ -24,7 +28,11 @@ const statusConfig: Record<
   { label: string; bg: string; text: string }
 > = {
   clean: { label: "Clean", bg: "bg-emerald-500/10", text: "text-emerald-400" },
-  modified: { label: "Modified", bg: "bg-amber-500/10", text: "text-amber-400" },
+  modified: {
+    label: "Modified",
+    bg: "bg-amber-500/10",
+    text: "text-amber-400",
+  },
   conflict: { label: "Conflict", bg: "bg-red-500/10", text: "text-red-400" },
   untracked: {
     label: "Untracked",
@@ -51,24 +59,34 @@ const item = {
 export default function RepositoryDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const {
-    repositories,
-    commits,
-    initialize,
-    addCommit,
-    updateRepository,
-    addActivity,
-  } = useAppStore();
+  const { id } = use(params);
+  const { repositories, fetchRepositories } = useRepositories();
+  const { commits, setCommits, addCommit, updateRepository, addActivity } =
+    useAppStore();
   const [showCommitDialog, setShowCommitDialog] = useState(false);
 
   useEffect(() => {
-    if (repositories.length === 0) initialize();
+    fetchRepositories();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const repo = repositories.find((r) => r.id === params.id);
-  const repoCommits = commits.filter((c) => c.repoId === params.id);
+  useEffect(() => {
+    async function fetchCommits() {
+      const response = await api.get<Commit[]>(
+        `/repositories/${id}/commits`,
+      );
+
+      if (response.success && response.data) {
+        setCommits(response.data);
+      }
+    }
+
+    fetchCommits();
+  }, [id, setCommits]);
+
+  const repo = repositories.find((r) => r.id === id);
+  const repoCommits = commits.filter((c) => c.repoId === id);
 
   if (!repo) {
     return (
@@ -204,9 +222,7 @@ export default function RepositoryDetailPage({
         <div className="rounded-2xl border border-zinc-800/60 bg-zinc-900/50">
           <div className="flex items-center gap-2.5 border-b border-zinc-800/60 px-6 py-4">
             <GitCommitHorizontal size={15} className="text-zinc-500" />
-            <h2 className="text-sm font-semibold text-white">
-              Recent Commits
-            </h2>
+            <h2 className="text-sm font-semibold text-white">Recent Commits</h2>
             <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-500">
               {repoCommits.length}
             </span>
@@ -257,39 +273,22 @@ export default function RepositoryDetailPage({
           repo={repo}
           isOpen={showCommitDialog}
           onClose={() => setShowCommitDialog(false)}
-          onCommit={(message) => {
-            const commitHash = Math.random().toString(16).substring(2, 18) + Math.random().toString(16).substring(2, 18);
-            const shortHash = commitHash.substring(0, 7);
-
-            // 1. Add commit to state
-            addCommit({
-              hash: commitHash,
-              shortHash,
+          onCommit={async (message) => {
+            const response = await api.post<{
+              repository: Repository;
+              commit: Commit;
+            }>(`/repositories/${repo.id}/commit`, {
               message,
-              author: "Aryan",
-              authorEmail: "aryan@example.com",
-              date: new Date().toISOString(),
-              repoId: repo.id,
-              repoName: repo.name,
-              branch: repo.currentBranch,
-              filesChanged: repo.modifiedFiles || 3,
-              additions: 12,
-              deletions: 4,
+              stageAll: true,
             });
 
-            // 2. Update repository state
-            updateRepository(repo.id, {
-              status: "clean",
-              modifiedFiles: 0,
-              stagedFiles: 0,
-              lastCommitMessage: message,
-              lastCommitHash: commitHash,
-              lastCommitDate: new Date().toISOString(),
-              lastCommitAuthor: "Aryan",
-              ahead: repo.ahead + 1,
-            });
+            if (!response.success || !response.data) {
+              return;
+            }
 
-            // 3. Add to activity log
+            addCommit(response.data.commit);
+            updateRepository(repo.id, response.data.repository);
+
             addActivity({
               id: "act-" + Date.now(),
               type: "commit",

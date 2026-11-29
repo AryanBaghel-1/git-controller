@@ -28,7 +28,8 @@ export interface WebSocketMessage {
   timestamp: string;
 }
 
-export type ActivityType = "push" | "pull" | "merge" | "commit" | "branch" | "conflict" | "sync";
+export type ActivityType =
+  "push" | "pull" | "merge" | "commit" | "branch" | "conflict" | "sync";
 
 export interface ActivityEntry {
   id: string;

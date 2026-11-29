@@ -5,6 +5,14 @@ node_modules
 .pnp
 .pnp.js
 
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+
 # Local env files
 .env
 .env.local
@@ -27,6 +35,11 @@ out/
 build
 dist
 
+# Backend runtime state
+apps/backend/logs/
+apps/backend/pending_approvals.json
+apps/backend/settings.json
+
 
 # Debug
 npm-debug.log*
@@ -36,3 +49,6 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+
+.agents
+.codex

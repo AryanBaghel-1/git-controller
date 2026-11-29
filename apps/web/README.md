@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/create-next-app).
+# RepoPilot Web
 
-## Getting Started
+The RepoPilot web app is a local dashboard for monitoring and managing Git repositories. It provides repository discovery, status and branch visibility, commit creation, activity history, and local preferences in a responsive Next.js interface.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 with React 19 and TypeScript
+- Tailwind CSS 4 for styling
+- Zustand for client-side state
+- Framer Motion and Lucide for motion and icons
+
+## Prerequisites
+
+- [Bun](https://bun.sh/) 1.3 or later
+- Node.js 18 or later (required by the workspace)
+- The RepoPilot backend running locally for live repository data and Git actions
+
+## Run locally
+
+From the repository root, install workspace dependencies and start the web app:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+bun install
+bun --filter web dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). The root route redirects to `/dashboard`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+To run the web app with the backend, use a second terminal:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load Inter, a custom Google Font.
+```bash
+bun --filter backend dev
+```
 
-## Learn More
+The backend listens on `http://localhost:4000` by default. See the [backend README](../backend/README.md) for its setup and optional AI and Telegram configuration.
 
-To learn more about Next.js, take a look at the following resources:
+## Configuration
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Create `apps/web/.env.local` only when using non-default endpoints:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```env
+NEXT_PUBLIC_API_URL=http://localhost:4000/api
+NEXT_PUBLIC_WS_URL=ws://localhost:4000/ws
+```
 
-## Deploy on Vercel
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:4000/api` | Base URL for the backend REST API. |
+| `NEXT_PUBLIC_WS_URL` | `ws://localhost:4000/ws` | WebSocket endpoint for backend events. |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+If the REST API is unavailable, repository views fall back to the app's local demo state. Actions that require the backend—such as scanning a directory or creating a Git commit—need a running backend.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Available scripts
+
+Run these from `apps/web`, or prefix them with `bun --filter web` from the repository root.
+
+```bash
+bun dev          # Start Next.js on port 3000
+bun run build    # Create a production build
+bun start        # Serve the production build
+bun run lint     # Run ESLint with zero warnings allowed
+bun run check-types # Generate Next.js types and type-check
+```
+
+## Features and routes
+
+| Route | Description |
+| --- | --- |
+| `/dashboard` | Repository summary, attention indicators, recent activity, and manual or hourly sync. |
+| `/repositories` | Search repositories, switch between grid and table views, scan a local directory, and commit staged changes. |
+| `/repositories/[id]` | Inspect a repository's details. |
+| `/commits` | Browse commit activity. |
+| `/branches` | View active branches and ahead/behind status across repositories. |
+| `/activity` | Review recent repository events. |
+| `/integrations` | View supported Git hosting-provider connection options. |
+| `/settings` | Configure scan location, commit preferences, sync frequency, and UI preferences. |
+
+## Project structure
+
+```text
+src/
+├── app/          # App Router pages and global styles
+├── components/   # Layout and repository UI components
+├── hooks/        # API, scanning, settings, and WebSocket hooks
+├── lib/          # API client and shared utilities
+├── store/        # Zustand client state
+└── types/        # API, Git, and settings types
+```
+
+## Quality checks
+
+Before opening a change, run:
+
+```bash
+bun --filter web lint
+bun --filter web check-types
+bun --filter web build
+```

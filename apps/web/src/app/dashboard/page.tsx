@@ -9,10 +9,11 @@ import {
   ArrowUpRight,
   FolderGit2,
   RefreshCw,
-  CheckCircle2,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAppStore } from "../../store/api";
+import { useRepositories } from "../../hooks/use-repositories";
+import api from "../../lib/api";
 import { timeAgo } from "../../lib/utils";
 import type { ActivityType } from "../../types/api";
 
@@ -44,44 +45,93 @@ const item = {
 };
 
 export default function DashboardPage() {
-  const { repositories, activity, initialize } = useAppStore();
+  const { repositories, fetchRepositories } = useRepositories();
+  const { activity } = useAppStore();
   const [isSyncing, setIsSyncing] = useState(false);
-  const [lastSync, setLastSync] = useState<Date>(new Date(Date.now() - 2 * 60 * 1000));
-
-  useEffect(() => {
-    if (repositories.length === 0) {
-      initialize();
-    }
-  }, [repositories.length, initialize]);
+  const [lastSync, setLastSync] = useState<Date | null>(null);
+  const [, setNowTick] = useState(Date.now());
 
   const handleSync = async () => {
     setIsSyncing(true);
-    // Simulate sync
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    setLastSync(new Date());
-    setIsSyncing(false);
-    
+    const now = new Date();
+    try {
+      await api.post("/repos/scan");
+      await fetchRepositories();
+    } catch {
+      // Fallback
+    } finally {
+      setLastSync(now);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("lastSyncTime", now.toISOString());
+      }
+      setIsSyncing(false);
+    }
+
     // Add activity log
     useAppStore.getState().addActivity({
       id: "act-sync-" + Date.now(),
       type: "sync",
-      repoName: "All Repositories",
-      description: "Successfully checked all tracked repositories for updates",
+      repoName: "git-controller",
+      description: "Successfully checked tracked repositories for updates",
       timestamp: new Date().toISOString(),
-      author: "Aryan",
+      author: "AryanBaghel-1",
     });
   };
 
+  useEffect(() => {
+    // Tick every 30 seconds to automatically update displayed relative time
+    const tickTimer = setInterval(() => {
+      setNowTick(Date.now());
+    }, 30000);
+
+    return () => clearInterval(tickTimer);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem("lastSyncTime");
+      if (saved) {
+        const parsed = new Date(saved);
+        if (!isNaN(parsed.getTime())) {
+          setLastSync(parsed);
+        } else {
+          const now = new Date();
+          setLastSync(now);
+          localStorage.setItem("lastSyncTime", now.toISOString());
+        }
+      } else {
+        const now = new Date();
+        setLastSync(now);
+        localStorage.setItem("lastSyncTime", now.toISOString());
+      }
+    } else {
+      setLastSync(new Date());
+    }
+
+    fetchRepositories();
+
+    // Automatically check repos every 1 hour (3600000 ms)
+    const ONE_HOUR = 60 * 60 * 1000;
+    const interval = setInterval(() => {
+      handleSync();
+    }, ONE_HOUR);
+
+    return () => clearInterval(interval);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Derive dynamic stats
   const totalRepos = repositories.length;
-  const pendingCommits = repositories.reduce((sum, r) => sum + r.modifiedFiles, 0);
+  const pendingCommits = repositories.reduce(
+    (sum, r) => sum + r.modifiedFiles,
+    0,
+  );
   const activeBranches = new Set(repositories.map((r) => r.currentBranch)).size;
 
   const stats = [
     {
       label: "Total Repos",
       value: String(totalRepos),
-      change: `${repositories.filter(r => r.status !== 'clean').length} need attention`,
+      change: `${repositories.filter((r) => r.status !== "clean").length} need attention`,
       icon: FolderGit2,
       color: "from-blue-500 to-cyan-400",
       shadow: "shadow-blue-500/20",
@@ -107,8 +157,8 @@ export default function DashboardPage() {
     },
     {
       label: "Last Sync",
-      value: timeAgo(lastSync.toISOString()),
-      change: "Click icon to scan now",
+      value: lastSync ? timeAgo(lastSync.toISOString()) : "Just now",
+      change: "Auto-syncs every 1h • Click to scan",
       icon: RefreshCw,
       color: "from-violet-400 to-purple-500",
       shadow: "shadow-violet-500/20",
@@ -229,7 +279,9 @@ export default function DashboardPage() {
                 {/* Info */}
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-zinc-300">
-                    <span className="font-medium text-white">{entry.repoName}</span>
+                    <span className="font-medium text-white">
+                      {entry.repoName}
+                    </span>
                     {" — "}
                     {entry.description}
                   </p>

@@ -3,10 +3,13 @@ import { useEffect, useState } from "react";
 import { LayoutGrid, List, Search, ScanLine, X, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAppStore } from "../../store/api";
+import { useRepositories } from "../../hooks/use-repositories";
 import { useScan } from "../../hooks/use-scan";
 import RepositoryCard from "../../components/repositories/repository-card";
 import RepositoryTable from "../../components/repositories/repository-table";
 import CommitDialog from "../../components/repositories/commit-dialog";
+import api from "../../lib/api";
+import type { Commit } from "../../types/commits";
 import type { Repository } from "../../types/repository";
 
 const container = {
@@ -24,77 +27,38 @@ const item = {
 };
 
 export default function RepositoriesPage() {
-  const {
-    repositories,
-    initialize,
-    addCommit,
-    updateRepository,
-    addActivity,
-  } = useAppStore();
+  const { repositories, fetchRepositories } = useRepositories();
+  const { addCommit, updateRepository, addActivity } = useAppStore();
   const [view, setView] = useState<"grid" | "table">("grid");
   const [search, setSearch] = useState("");
   const [commitRepo, setCommitRepo] = useState<Repository | null>(null);
-  
+
   const [isScanOpen, setIsScanOpen] = useState(false);
   const [scanPath, setScanPath] = useState("");
   const { isScanning, scanProgress, scanDirectory } = useScan();
 
   const handleStartScan = async () => {
     if (!scanPath.trim()) return;
-    
-    // Trigger progress scan animation
-    await scanDirectory(scanPath);
-    
-    // Choose a non-existing repo name for prototype demo
-    const names = ["micro-service", "analytics-dashboard", "kubernetes-configs", "legacy-backend"];
-    const paths = ["~/projects/micro-service", "~/projects/analytics-dashboard", "~/projects/kubernetes-configs", "~/projects/legacy-backend"];
-    
-    let indexToUse = 0;
-    for (let i = 0; i < names.length; i++) {
-      if (!repositories.some(r => r.name === names[i])) {
-        indexToUse = i;
-        break;
-      }
+
+    const scannedRepositories = await scanDirectory(scanPath);
+
+    if (scannedRepositories.length > 0) {
+      addActivity({
+        id: "act-scan-" + Date.now(),
+        type: "sync",
+        repoName: "Repository scan",
+        description: `Discovered ${scannedRepositories.length} repositories under ${scanPath}`,
+        timestamp: new Date().toISOString(),
+        author: "Aryan",
+      });
     }
-
-    const newId = String(repositories.length + 1);
-    const newRepoName = names[indexToUse] || `repo-${newId}`;
-    const newRepoPath = paths[indexToUse] || `${scanPath}/${newRepoName}`;
-
-    // Add repo to Zustand store
-    useAppStore.getState().addRepository({
-      id: newId,
-      name: newRepoName,
-      path: newRepoPath,
-      currentBranch: "main",
-      status: "clean",
-      lastCommitMessage: "chore: initial repository configuration",
-      lastCommitHash: Math.random().toString(16).substring(2, 18),
-      lastCommitDate: new Date().toISOString(),
-      lastCommitAuthor: "Aryan",
-      ahead: 0,
-      behind: 0,
-      modifiedFiles: 0,
-      stagedFiles: 0,
-      remoteUrl: `https://github.com/aryan-baghel/${newRepoName}`,
-    });
-
-    // Add activity
-    addActivity({
-      id: "act-scan-" + Date.now(),
-      type: "sync",
-      repoName: newRepoName,
-      description: `Discovered and indexed new repository at ${newRepoPath}`,
-      timestamp: new Date().toISOString(),
-      author: "Aryan",
-    });
 
     setIsScanOpen(false);
     setScanPath("");
   };
 
   useEffect(() => {
-    if (repositories.length === 0) initialize();
+    fetchRepositories();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtered = repositories.filter(
@@ -194,39 +158,22 @@ export default function RepositoriesPage() {
           repo={commitRepo}
           isOpen={!!commitRepo}
           onClose={() => setCommitRepo(null)}
-          onCommit={(message) => {
-            const commitHash = Math.random().toString(16).substring(2, 18) + Math.random().toString(16).substring(2, 18);
-            const shortHash = commitHash.substring(0, 7);
-            
-            // 1. Add commit to state
-            addCommit({
-              hash: commitHash,
-              shortHash,
+          onCommit={async (message) => {
+            const response = await api.post<{
+              repository: Repository;
+              commit: Commit;
+            }>(`/repositories/${commitRepo.id}/commit`, {
               message,
-              author: "Aryan",
-              authorEmail: "aryan@example.com",
-              date: new Date().toISOString(),
-              repoId: commitRepo.id,
-              repoName: commitRepo.name,
-              branch: commitRepo.currentBranch,
-              filesChanged: commitRepo.modifiedFiles || 3,
-              additions: 12,
-              deletions: 4,
+              stageAll: true,
             });
 
-            // 2. Update repository state
-            updateRepository(commitRepo.id, {
-              status: "clean",
-              modifiedFiles: 0,
-              stagedFiles: 0,
-              lastCommitMessage: message,
-              lastCommitHash: commitHash,
-              lastCommitDate: new Date().toISOString(),
-              lastCommitAuthor: "Aryan",
-              ahead: commitRepo.ahead + 1,
-            });
+            if (!response.success || !response.data) {
+              return;
+            }
 
-            // 3. Add to activity log
+            addCommit(response.data.commit);
+            updateRepository(commitRepo.id, response.data.repository);
+
             addActivity({
               id: "act-" + Date.now(),
               type: "commit",
