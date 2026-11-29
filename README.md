@@ -35,7 +35,7 @@ bun install
 Install the backend's Python dependencies:
 
 ```bash
-cd apps/backend && uv sync
+(cd apps/backend && uv sync)
 ```
 
 For Telegram, copy `apps/backend/.env.example` to `apps/backend/.env` and add your bot token and chat ID. Configure Ollama there if it is not available at the default local URL.
@@ -67,15 +67,15 @@ Configure backend integrations and data-file locations in `apps/backend/.env`. R
 
 ## Common commands
 
-| Command                    | Description                                         |
-| -------------------------- | --------------------------------------------------- |
-| `bun dev`                  | Run all workspace development tasks with Turbo.     |
-| `bun build`                | Build all packages and applications.                |
-| `bun lint`                 | Lint all workspaces.                                |
-| `bun check-types`          | Run TypeScript checks across the workspace.         |
-| `bun format`               | Format TypeScript and Markdown files with Prettier. |
-| `bun --filter web dev`     | Run only the Next.js app.                           |
-| `bun --filter backend dev` | Run only the FastAPI service.                       |
+| Command                    | Description                                                    |
+| -------------------------- | -------------------------------------------------------------- |
+| `bun dev`                  | Run all workspace development tasks with Turbo.                |
+| `bun build`                | Run available Turbo build tasks for packages and applications. |
+| `bun lint`                 | Lint all workspaces.                                           |
+| `bun check-types`          | Run TypeScript checks across the workspace.                    |
+| `bun format`               | Format TypeScript and Markdown files with Prettier.            |
+| `bun --filter web dev`     | Run only the Next.js app.                                      |
+| `bun --filter backend dev` | Run only the FastAPI service.                                  |
 
 Use Turbo filters to target another workspace when needed:
 
