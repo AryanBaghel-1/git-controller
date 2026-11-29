@@ -68,40 +68,42 @@ Interactive API docs are available at:
 
 The backend reads configuration from `apps/backend/.env` first, then from a root `.env`.
 
-| Variable | Default | Description |
-| --- | --- | --- |
-| `TELEGRAM_BOT_TOKEN` | empty | Telegram bot token used for notifications and approval actions. |
-| `TELEGRAM_CHAT_ID` | empty | Telegram chat ID that receives commit approval prompts. |
-| `OLLAMA_URL` | `http://localhost:11434` | Base URL for the Ollama server. |
-| `OLLAMA_MODEL` | `qwen3:8b` | Ollama model used for commit message generation. |
-| `SCAN_INTERVAL_HOURS` | `1` | Background scan interval in hours. |
-| `REPOS_FILE` | `apps/backend/repos.json` | JSON file containing registered repositories. |
-| `LOG_DIR` | `apps/backend/logs` | Directory for backend logs. |
-| `PENDING_STATE_FILE` | `apps/backend/pending_approvals.json` | Pending Telegram approval state. |
-| `SETTINGS_FILE` | `apps/backend/settings.json` | Persisted web app settings. |
+| Variable              | Default                               | Description                                                     |
+| --------------------- | ------------------------------------- | --------------------------------------------------------------- |
+| `TELEGRAM_BOT_TOKEN`  | empty                                 | Telegram bot token used for notifications and approval actions. |
+| `TELEGRAM_CHAT_ID`    | empty                                 | Telegram chat ID that receives commit approval prompts.         |
+| `OLLAMA_URL`          | `http://localhost:11434`              | Base URL for the Ollama server.                                 |
+| `OLLAMA_MODEL`        | `qwen3:8b`                            | Ollama model used for commit message generation.                |
+| `SCAN_INTERVAL_HOURS` | `1`                                   | Background scan interval in hours.                              |
+| `REPOS_FILE`          | `apps/backend/repos.json`             | JSON file containing registered repositories.                   |
+| `LOG_DIR`             | `apps/backend/logs`                   | Directory for backend logs.                                     |
+| `PENDING_STATE_FILE`  | `apps/backend/pending_approvals.json` | Pending Telegram approval state.                                |
+| `SETTINGS_FILE`       | `apps/backend/settings.json`          | Persisted web app settings.                                     |
 
 ## API Routes
 
 All mounted routes are prefixed with `/api`.
 
-| Method | Route | Description |
-| --- | --- | --- |
-| `GET` | `/api/health` | Check Ollama, Telegram configuration, repository count, and scan interval. |
-| `GET` | `/api/repos` | List registered repositories with live Git status. |
-| `POST` | `/api/repos` | Register a local Git repository. Body: `{ "path": "/absolute/path" }`. |
-| `DELETE` | `/api/repos` | Remove a repository by path or ID. Body: `{ "path": "/absolute/path-or-id" }`. |
-| `POST` | `/api/repos/scan` | Trigger an immediate scan across registered repositories. |
-| `POST` | `/api/telegram/test` | Send a Telegram test message. Optional body: `{ "message": "Hello" }`. |
-| `GET` | `/api/repositories/{repo_id}/files` | Return changed files for a repository. |
-| `GET` | `/api/repositories/{repo_id}/commits?limit=25` | Return recent commits for a repository. |
-| `POST` | `/api/repositories/{repo_id}/generate-commit-message` | Generate a commit message from the current diff. |
-| `POST` | `/api/repositories/{repo_id}/commit` | Create a commit. Body: `{ "message": "feat: add thing", "stageAll": true }`. |
+| Method   | Route                                                 | Description                                                                    |
+| -------- | ----------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `GET`    | `/api/health`                                         | Check Ollama, Telegram configuration, repository count, and scan interval.     |
+| `GET`    | `/api/repos`                                          | List registered repositories with live Git status.                             |
+| `POST`   | `/api/repos`                                          | Register a local Git repository. Body: `{ "path": "/absolute/path" }`.         |
+| `DELETE` | `/api/repos`                                          | Remove a repository by path or ID. Body: `{ "path": "/absolute/path-or-id" }`. |
+| `POST`   | `/api/repos/scan`                                     | Trigger an immediate scan across registered repositories.                      |
+| `POST`   | `/api/telegram/test`                                  | Send a Telegram test message. Optional body: `{ "message": "Hello" }`.         |
+| `GET`    | `/api/repositories/{repo_id}/files`                   | Return changed files for a repository.                                         |
+| `GET`    | `/api/repositories/{repo_id}/commits?limit=25`        | Return recent commits for a repository.                                        |
+| `POST`   | `/api/repositories/{repo_id}/generate-commit-message` | Generate a commit message from the current diff.                               |
+| `POST`   | `/api/repositories/{repo_id}/commit`                  | Create a commit. Body: `{ "message": "feat: add thing", "stageAll": true }`.   |
 
 ## Repository State
 
 Registered repositories are stored in `repos.json`. Each repository ID is derived from the absolute repository path, so moving a repository changes its ID.
 
-The backend only works with local repositories that are readable by the process. Add repositories with absolute paths to avoid ambiguity.
+The backend only works with local repositories that are readable by the process. Set each repository's `path` to the absolute path on your machine, for example `/home/your-user/projects/my-repo`.
+
+Keep `repos.json` valid JSON: JSON does not support `//` or `/* */` comments.
 
 ## Startup Behavior
 
