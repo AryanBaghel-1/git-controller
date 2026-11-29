@@ -1,6 +1,6 @@
 # RepoPilot Web
 
-The RepoPilot web app is a local dashboard for monitoring and managing Git repositories. It provides repository discovery, status and branch visibility, commit creation, activity history, and local preferences in a responsive Next.js interface.
+The RepoPilot web app is a local dashboard for registered Git repositories. It reads repository status and Git history from the FastAPI backend and provides commit actions, scan controls, and saved preferences in a Next.js interface.
 
 ## Stack
 
@@ -11,8 +11,8 @@ The RepoPilot web app is a local dashboard for monitoring and managing Git repos
 
 ## Prerequisites
 
-- [Bun](https://bun.sh/) 1.3 or later
-- Node.js 18 or later (required by the workspace)
+- [Bun](https://bun.sh/) 1.3.14
+- Node.js 20.9 or later (required by Next.js 16)
 - The RepoPilot backend running locally for live repository data and Git actions
 
 ## Run locally
@@ -36,19 +36,17 @@ The backend listens on `http://localhost:4000` by default. See the [backend READ
 
 ## Configuration
 
-Create `apps/web/.env.local` only when using non-default endpoints:
+Create `apps/web/.env.local` only when the backend REST API uses a non-default URL:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:4000/api
-NEXT_PUBLIC_WS_URL=ws://localhost:4000/ws
 ```
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
+| Variable              | Default                     | Purpose                            |
+| --------------------- | --------------------------- | ---------------------------------- |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:4000/api` | Base URL for the backend REST API. |
-| `NEXT_PUBLIC_WS_URL` | `ws://localhost:4000/ws` | WebSocket endpoint for backend events. |
 
-If the REST API is unavailable, repository views fall back to the app's local demo state. Actions that require the backend—such as scanning a directory or creating a Git commit—need a running backend.
+If the REST API is unavailable, some repository and activity views initialize with local demo state. Commit history, repository registration, settings persistence, scans, and Git commit actions require a running backend.
 
 ## Available scripts
 
@@ -64,16 +62,16 @@ bun run check-types # Generate Next.js types and type-check
 
 ## Features and routes
 
-| Route | Description |
-| --- | --- |
-| `/dashboard` | Repository summary, attention indicators, recent activity, and manual or hourly sync. |
-| `/repositories` | Search repositories, switch between grid and table views, scan a local directory, and commit staged changes. |
-| `/repositories/[id]` | Inspect a repository's details. |
-| `/commits` | Browse commit activity. |
-| `/branches` | View active branches and ahead/behind status across repositories. |
-| `/activity` | Review recent repository events. |
-| `/integrations` | View supported Git hosting-provider connection options. |
-| `/settings` | Configure scan location, commit preferences, sync frequency, and UI preferences. |
+| Route                | Description                                                                                                                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/dashboard`         | Repository summary, attention indicators, client-side activity, and manual or hourly scans of registered repositories.                                                                   |
+| `/repositories`      | Search registered repositories, switch between grid and table views, inspect status, and create local commits.                                                                           |
+| `/repositories/[id]` | Inspect repository status and recent local Git commits.                                                                                                                                  |
+| `/commits`           | View each repository's latest pushed commit and a graph of commits reachable from all local remote-tracking branches. The graph updates after those refs are refreshed with `git fetch`. |
+| `/branches`          | View the active branch and ahead/behind counts currently available in app state.                                                                                                         |
+| `/activity`          | View client-side activity entries; this is not a server-persisted audit log.                                                                                                             |
+| `/integrations`      | View static GitHub, GitLab, Bitbucket, and Azure DevOps cards. Provider authentication and connect/disconnect actions are not implemented.                                               |
+| `/settings`          | Load and save preference values through the backend settings API. Some preferences are not yet connected to runtime behavior.                                                            |
 
 ## Project structure
 
@@ -96,3 +94,10 @@ bun --filter web lint
 bun --filter web check-types
 bun --filter web build
 ```
+
+## Current limitations
+
+- The integrations screen is a presentation-only view; it does not connect provider accounts.
+- The WebSocket client hook is not currently used by the app, and the backend does not expose a WebSocket route.
+- Settings values are persisted, but the backend scheduler still uses `SCAN_INTERVAL_HOURS`; the UI's sync interval, auto-commit, and other preference toggles do not currently control backend behavior.
+- The repository scan API scans already registered repositories. It does not discover repositories from the directory path entered in the web scan dialog.

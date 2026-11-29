@@ -68,3 +68,5 @@ app.include_router(health_router, prefix="/api")
 app.include_router(repo_router, prefix="/api")
 app.include_router(commit_router, prefix="/api")
 app.include_router(telegram_router, prefix="/api")
+from app.api.settings import router as settings_router
+app.include_router(settings_router, prefix="/api")

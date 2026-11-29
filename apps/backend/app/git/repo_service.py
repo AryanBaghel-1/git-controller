@@ -208,6 +208,13 @@ class RepositoryService:
 
         return results
 
+    def get_repository(self, repo_id: str) -> dict | None:
+        """Return a registered repository by its current path-derived ID."""
+        for repository in self.list_repositories():
+            if repository.id == repo_id:
+                return repository.model_dump()
+        return None
+
     def _get_ahead_behind(self, repo: Repo) -> tuple[int, int]:
         try:
             branch = repo.active_branch
