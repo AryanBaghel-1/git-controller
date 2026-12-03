@@ -7,9 +7,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 class Settings(BaseSettings):
     TELEGRAM_BOT_TOKEN: str = ""
     TELEGRAM_CHAT_ID: str = ""
+    WEB_ORIGIN: str = "http://localhost:3000"
 
     OLLAMA_URL: str = "http://localhost:11434"
-    OLLAMA_MODEL: str = "qwen3:8b"
+    OLLAMA_MODEL: str = "llama3.2:latest"
 
     SCAN_INTERVAL_HOURS: int = 1
 

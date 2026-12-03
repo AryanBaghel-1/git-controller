@@ -6,6 +6,7 @@ from app.api.commits import router as commit_router
 from app.api.health import router as health_router
 from app.api.repos import router as repo_router
 from app.api.telegram import router as telegram_router
+from app.config import settings
 from app.core.logging import setup_logging
 from app.scheduler.scheduler import RepositoryScheduler
 from app.telegram.bot import telegram_bot_service
@@ -54,7 +55,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:3000",
+        settings.WEB_ORIGIN,
         "http://127.0.0.1:3000",
         "http://localhost:5173",
     ],
