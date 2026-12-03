@@ -6,6 +6,7 @@ from git.exc import GitCommandError
 from gitdb.exc import BadName
 
 from app.ai.generator import CommitMessageGenerator
+from app.git.git_manager import GitManager
 from app.git.repo_service import RepositoryService
 
 
@@ -133,7 +134,18 @@ class CommitService:
         return commits
 
     def generate_message(self, repo_id: str) -> str:
-        return self.message_generator.generate(self.diff_summary(repo_id))
+        repository, _ = self.resolve_repo(repo_id)
+        git_manager = GitManager(repository["path"])
+        files = git_manager.get_all_changed_files()
+        diff = git_manager.get_diff_for_files([file.path for file in files])
+
+        return self.message_generator.generate_commit_message(
+            repo_name=repository["name"],
+            branch_name=repository["currentBranch"],
+            group_name="Current changes",
+            files=files,
+            git_diff=diff,
+        )
 
     def commit(self, repo_id: str, message: str, stage_all: bool = True) -> dict:
         repository, repo = self.resolve_repo(repo_id)
