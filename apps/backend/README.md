@@ -52,6 +52,8 @@ Or from `apps/backend`:
 uv run uvicorn app.main:app --host 127.0.0.1 --port 4000 --reload
 ```
 
+For phone access through the Next.js development server, the backend can remain bound to `127.0.0.1`; Next.js proxies browser `/api` requests to it. Only use `bun --filter backend dev:lan` when direct LAN access to the API is specifically required. It binds the API to all interfaces and must not be used on an untrusted network or exposed to the public internet.
+
 The API is available at `http://127.0.0.1:4000`.
 
 Interactive API docs are available at:
@@ -67,6 +69,7 @@ Settings are loaded from `apps/backend/.env` and a repository-root `.env`. Data 
 | --------------------- | ------------------------------------- | --------------------------------------------------------------- |
 | `TELEGRAM_BOT_TOKEN`  | empty                                 | Telegram bot token used for notifications and approval actions. |
 | `TELEGRAM_CHAT_ID`    | empty                                 | Telegram chat ID that receives commit approval prompts.         |
+| `WEB_ORIGIN`          | `http://localhost:3000`               | Exact web app origin allowed to call the API through CORS.      |
 | `OLLAMA_URL`          | `http://localhost:11434`              | Base URL for the Ollama server.                                 |
 | `OLLAMA_MODEL`        | `qwen3:8b`                            | Ollama model used for commit message generation.                |
 | `SCAN_INTERVAL_HOURS` | `1`                                   | Background scan interval in hours.                              |
