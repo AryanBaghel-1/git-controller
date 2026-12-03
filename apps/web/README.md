@@ -34,17 +34,23 @@ bun --filter backend dev
 
 The backend listens on `http://localhost:4000` by default. See the [backend README](../backend/README.md) for its setup and optional AI and Telegram configuration.
 
+### Access from a phone on your Wi-Fi
+
+Open the computer's LAN IP in the phone browser, for example `http://192.168.1.20:3000`; do not use the phone's IP or `localhost`. Add that hostname without a scheme or port to `allowedDevOrigins` in `next.config.js`. Browser API requests use the same-origin `/api` path and Next.js proxies them to the backend at `http://127.0.0.1:4000`, so the backend can stay bound to loopback. Avoid setting `NEXT_PUBLIC_API_URL` for phone access unless that API URL is reachable from the phone.
+
+The web development server must be reachable from the phone, and your firewall must allow its port (3000 by default). The API backend does not need to be exposed to the LAN.
+
 ## Configuration
 
-Create `apps/web/.env.local` only when the backend REST API uses a non-default URL:
+Browser API requests use the same-origin `/api` path by default, which Next.js proxies to the backend. Create `apps/web/.env.local` only when you need to override the browser API URL:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:4000/api
 ```
 
-| Variable              | Default                     | Purpose                            |
-| --------------------- | --------------------------- | ---------------------------------- |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:4000/api` | Base URL for the backend REST API. |
+| Variable              | Default | Purpose                                                                           |
+| --------------------- | ------- | --------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL` | `/api`  | Optional browser API override; use only for an endpoint reachable from the phone. |
 
 If the REST API is unavailable, some repository and activity views initialize with local demo state. Commit history, repository registration, settings persistence, scans, and Git commit actions require a running backend.
 
