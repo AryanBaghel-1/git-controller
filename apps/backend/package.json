@@ -1,8 +1,8 @@
 {
-  "name": "backend",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "dev": "uv run uvicorn app.main:app --host 127.0.0.1 --port 4000 --reload"
-  }
+    "name": "backend",
+    "version": "0.1.0",
+    "private": true,
+    "scripts": {
+        "dev": "uv run uvicorn app.main:app --host 127.0.0.1 --port 4000 --reload"
+    }
 }
